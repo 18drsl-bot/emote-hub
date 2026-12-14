@@ -533,8 +533,47 @@ local searchBox = new("TextBox", {
     TextXAlignment = Enum.TextXAlignment.Left,
 }, {
     corner(7),
-    new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }),
+    new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 34) }),
 })
+
+-- X on the right of the search bar: clears the text and stops typing
+UIX.searchClear = new("TextButton", {
+    Name = "SearchClear",
+    Parent = body,
+    AnchorPoint = Vector2.new(1, 0.5),
+    BackgroundColor3 = C.panelHi,
+    Position = UDim2.new(1, -12, 0, 40 + 14),
+    Size = UDim2.fromOffset(22, 22),
+    Font = Enum.Font.GothamBold,
+    Text = "X",
+    TextColor3 = C.dim,
+    TextSize = 12,
+    AutoButtonColor = false,
+    ZIndex = 5,
+    Visible = false,
+}, { corner(6) })
+
+function UIX.updateSearchClear()
+    UIX.searchClear.Visible = searchBox.Visible and (searchBox.Text ~= "" or searchBox:IsFocused())
+end
+
+UIX.searchClear.MouseEnter:Connect(function()
+    UIX.searchClear.TextColor3 = C.red
+end)
+UIX.searchClear.MouseLeave:Connect(function()
+    UIX.searchClear.TextColor3 = C.dim
+end)
+UIX.searchClear.MouseButton1Click:Connect(function()
+    searchBox.Text = ""
+    searchBox:ReleaseFocus()
+    UIX.updateSearchClear()
+end)
+searchBox:GetPropertyChangedSignal("Text"):Connect(UIX.updateSearchClear)
+searchBox.Focused:Connect(UIX.updateSearchClear)
+searchBox.FocusLost:Connect(function()
+    -- small delay so clicking the X still registers before it hides
+    task.delay(0.1, UIX.updateSearchClear)
+end)
 
 -- Anim Packs category chips (bottom of the window, only on the Anim Packs tab)
 UIX.chipRow = new("Frame", {
@@ -2248,6 +2287,7 @@ local function setTab(name)
     emptyLabel.Size = areaSize
     UIX.settingsPanel.Size = areaSize
     searchBox.Visible = name ~= "Settings"
+    UIX.updateSearchClear()
 
     UIX.resetBtn.Visible = isPacks
     refreshChipLabels()
